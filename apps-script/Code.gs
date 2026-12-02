@@ -18,16 +18,18 @@ const LOCK_SECONDS = 600;            // ล็อกการ login กี่ว
 const MAX_QTY = 500;                 // จำนวนสูงสุดต่อสินค้า 1 รายการ
 const MAX_IMAGE_CHARS = 7000000;     // ขนาดข้อความ base64 สูงสุดของรูป
 
-// ราคาสินค้า "ฝั่งเซิร์ฟเวอร์" (ถ้าแก้ราคา ต้องแก้ทั้งที่นี่และใน Index.html)
-const PRODUCTS = {
-  p1: { name: 'กล้วยอบเนย (กล่อง)',        price: 50 },
-  p2: { name: 'กล้วยออริจินัล (กล่อง)',     price: 50 },
-  p3: { name: 'กล้วยอบเนย (ถัง)',          price: 50 },
-  p4: { name: 'กล้วยออริจินัล (ถัง)',       price: 50 },
-  p5: { name: 'กล้วยอบเนย (ห่อเล็ก)',      price: 20, promoQty: 12, promoPrice: 200 },
-  p6: { name: 'กล้วยออริจินัล (ห่อเล็ก)',   price: 20, promoQty: 12, promoPrice: 200 }
-};
-const IMAGE_TYPES = ['logo', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+// สินค้าเริ่มต้น: ใช้สร้างชีต "Products" ครั้งแรกเท่านั้น หลังจากนั้นเพิ่ม/แก้ไข/ลบได้จากหน้า Admin
+// (ราคา สต๊อก โปรโมชัน ทั้งหมดอยู่ในชีต Products ไม่ต้องแก้โค้ดอีก)
+const DEFAULT_STOCK = 20;            // สต๊อกเริ่มต้นของสินค้าชุดแรก (ปรับได้ในหน้า Admin)
+const MAX_PRODUCTS = 60;             // จำนวนสินค้าสูงสุด
+const SEED_PRODUCTS = [
+  { id: 'p1', name: 'กล้วยอบเนย',     unit: 'กล่อง',   price: 50 },
+  { id: 'p2', name: 'กล้วยออริจินัล',  unit: 'กล่อง',   price: 50 },
+  { id: 'p3', name: 'กล้วยอบเนย',     unit: 'ถัง',     price: 50 },
+  { id: 'p4', name: 'กล้วยออริจินัล',  unit: 'ถัง',     price: 50 },
+  { id: 'p5', name: 'กล้วยอบเนย',     unit: 'ห่อเล็ก', price: 20, promoQty: 12, promoPrice: 200 },
+  { id: 'p6', name: 'กล้วยออริจินัล',  unit: 'ห่อเล็ก', price: 20, promoQty: 12, promoPrice: 200 }
+];
 
 // ---------------------------------------------------------------------
 // เตรียมฐานข้อมูล (รันด้วยมือ 1 ครั้ง)
@@ -58,6 +60,20 @@ function ensureSheets_(ss) {
   // ตั้งเป็น Plain text กันเลข 0 นำหน้าหาย และกันข้อความถูกตีความเป็นสูตร
   orders.getRange('A:E').setNumberFormat('@');
   orders.getRange('G:G').setNumberFormat('@');
+
+  // ชีตสินค้า + สต๊อก (สร้างครั้งแรกจาก SEED_PRODUCTS และย้ายรูปเดิมมาให้)
+  let prod = ss.getSheetByName('Products');
+  if (!prod) {
+    prod = ss.insertSheet('Products');
+    prod.appendRow(['ID', 'Name', 'Unit', 'Price', 'Stock', 'PromoQty', 'PromoPrice', 'Image', 'ImageFileId']);
+    prod.getRange('A:C').setNumberFormat('@');
+    prod.getRange('H:I').setNumberFormat('@');
+    const st = getSettings_(ss);
+    SEED_PRODUCTS.forEach(function (p) {
+      prod.appendRow([p.id, p.name, p.unit, p.price, DEFAULT_STOCK, p.promoQty || 0, p.promoPrice || 0,
+        st['IMG_' + p.id] || '', st['FILE_IMG_' + p.id] || '']);
+    });
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -175,20 +191,35 @@ function calcTotal_(p, qty) {
   return qty * p.price;
 }
 
-function buildOrder_(params) {
+// สร้างออเดอร์จากตะกร้า: คำนวณราคา + ตรวจสต๊อก (ต้องเรียกภายใน withLock_)
+function buildOrder_(params, products) {
   const cart = params.cart;
   if (!cart || typeof cart !== 'object') throw new Error('ไม่พบรายการสินค้า');
 
+  const known = {};
+  products.forEach(function (p) { known[p.id] = true; });
+  Object.keys(cart).forEach(function (id) {
+    if (Number(cart[id]) > 0 && !known[id]) {
+      throw new Error('STOCK:สินค้าบางรายการถูกนำออกจากระบบแล้ว กรุณาตรวจสอบรายการอีกครั้ง');
+    }
+  });
+
   const lines = [];
+  const deductions = [];
   let total = 0;
-  Object.keys(PRODUCTS).forEach(function (id) {
-    const qty = Number(cart[id] || 0);
+  products.forEach(function (p) {
+    const qty = Number(cart[p.id] || 0);
     if (!qty) return;
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
       throw new Error('จำนวนสินค้าไม่ถูกต้อง (1-' + MAX_QTY + ')');
     }
-    total += calcTotal_(PRODUCTS[id], qty);
-    lines.push(PRODUCTS[id].name + ' x' + qty);
+    if (p.stock <= 0) throw new Error('STOCK:' + p.name + (p.unit ? ' (' + p.unit + ')' : '') + ' หมดแล้ว');
+    if (qty > p.stock) {
+      throw new Error('STOCK:' + p.name + (p.unit ? ' (' + p.unit + ')' : '') + ' เหลือเพียง ' + p.stock + (p.unit ? ' ' + p.unit : ''));
+    }
+    total += calcTotal_(p, qty);
+    lines.push(p.name + (p.unit ? ' (' + p.unit + ')' : '') + ' x' + qty);
+    deductions.push({ product: p, qty: qty });
   });
   if (!lines.length) throw new Error('กรุณาเลือกสินค้าอย่างน้อย 1 รายการ');
 
@@ -199,7 +230,64 @@ function buildOrder_(params) {
   if (!/^\d{9,10}$/.test(phone)) throw new Error('เบอร์โทรต้องเป็นตัวเลข 9-10 หลัก');
   if (address.length > 500) throw new Error('ที่อยู่ยาวเกินไป (สูงสุด 500 ตัวอักษร)');
 
-  return { name: name, phone: phone, address: address, items: lines.join(', '), total: total };
+  return { name: name, phone: phone, address: address, items: lines.join(', '), total: total, deductions: deductions };
+}
+
+// ---------------------------------------------------------------------
+// สินค้า / สต๊อก (ชีต Products)
+// ---------------------------------------------------------------------
+function getProducts_(ss) {
+  const sheet = ss.getSheetByName('Products');
+  const data = sheet.getDataRange().getValues();
+  const list = [];
+  for (let i = 1; i < data.length; i++) {
+    const r = data[i];
+    if (r[0] === '' || r[0] === null) continue;
+    list.push({
+      id: String(r[0]),
+      name: String(r[1]),
+      unit: String(r[2] === null ? '' : r[2]),
+      price: Number(r[3]) || 0,
+      stock: Math.max(0, Number(r[4]) || 0),
+      promoQty: Number(r[5]) || 0,
+      promoPrice: Number(r[6]) || 0,
+      image: String(r[7] || ''),
+      fileId: String(r[8] || ''),
+      row: i + 1
+    });
+  }
+  return list;
+}
+
+// ส่งให้หน้าเว็บเฉพาะฟิลด์ที่จำเป็น
+function publicProducts_(list) {
+  return list.map(function (p) {
+    return { id: p.id, name: p.name, unit: p.unit, price: p.price, stock: p.stock,
+             promoQty: p.promoQty, promoPrice: p.promoPrice, image: p.image };
+  });
+}
+
+function isInt_(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
+
+function cleanProduct_(p) {
+  const name = String(p.name || '').trim();
+  const unit = String(p.unit || '').trim();
+  if (name.length < 1 || name.length > 80) throw new Error('ชื่อสินค้าต้องยาว 1-80 ตัวอักษร');
+  if (unit.length > 20) throw new Error('หน่วยยาวเกินไป (สูงสุด 20 ตัวอักษร)');
+
+  const price = Number(p.price);
+  if (!isInt_(price) || price < 1 || price > 100000) throw new Error('ราคาต้องเป็นจำนวนเต็ม 1-100,000 บาท');
+  const stock = Number(p.stock);
+  if (!isInt_(stock) || stock < 0 || stock > 100000) throw new Error('สต๊อกต้องเป็นจำนวนเต็ม 0-100,000');
+
+  let promoQty = Number(p.promoQty || 0);
+  let promoPrice = Number(p.promoPrice || 0);
+  if (!promoQty && !promoPrice) {
+    promoQty = 0; promoPrice = 0;
+  } else if (!isInt_(promoQty) || promoQty < 2 || promoQty > 10000 || !isInt_(promoPrice) || promoPrice < 1 || promoPrice > 1000000) {
+    throw new Error('โปรโมชันต้องกรอกทั้งจำนวน (อย่างน้อย 2) และราคารวม หรือเว้นว่างทั้งสองช่อง');
+  }
+  return { name: name, unit: unit, price: price, stock: stock, promoQty: promoQty, promoPrice: promoPrice };
 }
 
 // ---------------------------------------------------------------------
@@ -225,15 +313,16 @@ function processApiAction(action, params) {
   try {
     params = params || {};
     const ss = getSS_();
-    if (!ss.getSheetByName('Settings') || !ss.getSheetByName('Orders')) ensureSheets_(ss);
+    if (!ss.getSheetByName('Settings') || !ss.getSheetByName('Orders') || !ss.getSheetByName('Products')) {
+      withLock_(function () { ensureSheets_(ss); });
+    }
     const settings = ensureAuth_(ss);
     let result = {};
 
     if (action === 'init') {
       // ส่งเฉพาะค่าที่หน้าเว็บต้องใช้ ห้ามส่งรหัสผ่าน/hash
-      Object.keys(settings).forEach(function (k) {
-        if (k === 'LOGO_URL' || k.indexOf('IMG_') === 0) result[k] = settings[k];
-      });
+      if (settings.LOGO_URL) result.LOGO_URL = settings.LOGO_URL;
+      result.products = publicProducts_(getProducts_(ss));
       result.ORDERS_OPEN = settings.ORDERS_OPEN === '0' ? '0' : '1';   // ค่าเริ่มต้น = เปิดรับออเดอร์
     }
     else if (action === 'login') {
@@ -266,14 +355,57 @@ function processApiAction(action, params) {
     else if (action === 'saveOrder') {
       // ปิดรับออเดอร์อยู่ -> ปฏิเสธที่เซิร์ฟเวอร์ด้วย (กันการยิงข้ามหน้าเว็บ)
       if (settings.ORDERS_OPEN === '0') throw new Error('ORDERS_CLOSED');
-      const o = buildOrder_(params);
-      withLock_(function () {
+      // ตรวจสต๊อก + หักสต๊อก + บันทึกออเดอร์ ทำรวดเดียวใน lock กันสั่งชนกันแล้วสต๊อกติดลบ
+      result = withLock_(function () {
+        const products = getProducts_(ss);
+        const o = buildOrder_(params, products);
+        const pSheet = ss.getSheetByName('Products');
+        o.deductions.forEach(function (d) {
+          pSheet.getRange(d.product.row, 5).setValue(d.product.stock - d.qty);
+        });
         const sheet = ss.getSheetByName('Orders');
         const id = String(Date.now());
         const ts = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
         sheet.appendRow([id, ts, o.name, o.phone, o.items, o.total, o.address]);
+        return { total: o.total, items: o.items, products: publicProducts_(getProducts_(ss)) };
       });
-      result = { total: o.total, items: o.items };
+    }
+    else if (action === 'saveProduct') {
+      requireAdmin_(params);
+      const src = params.product || {};
+      const c = cleanProduct_(src);
+      const pid = String(src.id || '');
+      result = withLock_(function () {
+        const sheet = ss.getSheetByName('Products');
+        const list = getProducts_(ss);
+        let savedId = pid;
+        if (pid) {
+          const cur = list.filter(function (x) { return x.id === pid; })[0];
+          if (!cur) throw new Error('ไม่พบสินค้า (อาจถูกลบไปแล้ว)');
+          sheet.getRange(cur.row, 2, 1, 6).setValues([[c.name, c.unit, c.price, c.stock, c.promoQty, c.promoPrice]]);
+        } else {
+          if (list.length >= MAX_PRODUCTS) throw new Error('เพิ่มสินค้าได้สูงสุด ' + MAX_PRODUCTS + ' รายการ');
+          savedId = 'p' + Utilities.getUuid().replace(/-/g, '').substring(0, 8);
+          sheet.appendRow([savedId, c.name, c.unit, c.price, c.stock, c.promoQty, c.promoPrice, '', '']);
+        }
+        return { id: savedId, products: publicProducts_(getProducts_(ss)) };
+      });
+    }
+    else if (action === 'deleteProduct') {
+      requireAdmin_(params);
+      const pid = String(params.id || '');
+      if (!pid) throw new Error('ไม่พบรหัสสินค้า');
+      let oldFile = '';
+      result = withLock_(function () {
+        const cur = getProducts_(ss).filter(function (x) { return x.id === pid; })[0];
+        if (!cur) throw new Error('ไม่พบสินค้า (อาจถูกลบไปแล้ว)');
+        oldFile = cur.fileId;
+        ss.getSheetByName('Products').deleteRow(cur.row);
+        return { products: publicProducts_(getProducts_(ss)) };
+      });
+      if (oldFile) {
+        try { DriveApp.getFileById(oldFile).setTrashed(true); } catch (e) { /* ไม่มีไฟล์แล้ว */ }
+      }
     }
     else if (action === 'getOrders') {
       requireAdmin_(params);
@@ -316,7 +448,9 @@ function processApiAction(action, params) {
     else if (action === 'uploadImage') {
       requireAdmin_(params);
       const type = String(params.type || '');
-      if (IMAGE_TYPES.indexOf(type) < 0) throw new Error('ประเภทรูปไม่ถูกต้อง');
+      if (type !== 'logo' && !getProducts_(ss).some(function (x) { return x.id === type; })) {
+        throw new Error('ไม่พบสินค้าที่ต้องการเปลี่ยนรูป');
+      }
 
       const b64 = String(params.base64 || '');
       if (b64.length > MAX_IMAGE_CHARS) throw new Error('ไฟล์รูปใหญ่เกินไป');
@@ -333,12 +467,21 @@ function processApiAction(action, params) {
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       const imageUrl = 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
 
-      const key = type === 'logo' ? 'LOGO_URL' : 'IMG_' + type;
-      const fileKey = 'FILE_' + key;
-      const oldFileId = settings[fileKey];
+      let oldFileId = '';
       withLock_(function () {
-        updateSetting_(ss, key, imageUrl);
-        updateSetting_(ss, fileKey, file.getId());
+        if (type === 'logo') {
+          oldFileId = settings.FILE_LOGO_URL || '';
+          updateSetting_(ss, 'LOGO_URL', imageUrl);
+          updateSetting_(ss, 'FILE_LOGO_URL', file.getId());
+        } else {
+          const cur = getProducts_(ss).filter(function (x) { return x.id === type; })[0];
+          if (!cur) {
+            file.setTrashed(true);
+            throw new Error('ไม่พบสินค้า (อาจถูกลบไปแล้ว)');
+          }
+          oldFileId = cur.fileId;
+          ss.getSheetByName('Products').getRange(cur.row, 8, 1, 2).setValues([[imageUrl, file.getId()]]);
+        }
       });
       if (oldFileId) {
         try { DriveApp.getFileById(oldFileId).setTrashed(true); } catch (e) { /* ไม่มีไฟล์เก่าแล้ว */ }

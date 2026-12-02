@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ร้านกล้วยไข่อบเนย - สั่งซื้อออนไลน์</title>
+    <title>ร้านกล้วยอบเนย - สั่งซื้อออนไลน์</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://drive.google.com">
     <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -27,7 +27,7 @@
             <div class="flex justify-between items-center h-full relative">
                 <div class="flex items-center gap-3 sm:gap-4">
                     <img id="navLogo" src="https://placehold.co/100x100/EAB308/ffffff?text=Logo" data-fallback="https://placehold.co/100x100/EAB308/ffffff?text=Logo" onerror="imgFallback(this)" alt="Logo" class="relative top-3 z-50 flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-white shadow-lg bg-white">
-                    <span class="font-bold text-lg sm:text-xl text-white whitespace-nowrap">ร้านกล้วยไข่อบเนย</span>
+                    <span class="font-bold text-lg sm:text-xl text-white whitespace-nowrap">ร้านกล้วยอบเนย</span>
                 </div>
                 <div class="flex space-x-2 sm:space-x-4">
                     <button onclick="switchView('customer-view')" class="text-white hover:text-yellow-400 font-medium transition-colors text-sm sm:text-base">หน้าสั่งซื้อ</button>
@@ -43,9 +43,8 @@
         <!-- ================= CUSTOMER VIEW ================= -->
         <div id="customer-view" class="block">
             <div class="text-center mb-10">
-                <h1 class="text-4xl font-bold text-green-700 mb-2">สั่งซื้อกล้วยไข่อบเนย</h1>
+                <h1 class="text-4xl font-bold text-green-700 mb-2">สั่งซื้อกล้วยอบเนยแสนอร่อย</h1>
                 <p class="text-gray-600">กรอบ หอม หวานมัน เคี้ยวเพลินจนหยุดไม่ได้!</p>
-               <p class="text-gray-600">ผลิตจากวัตถุดิบธรรมชาติ ไร้ไขมัน ไม่มีวัตถุกันเสีย</p>
             </div>
 
             <div class="space-y-10">
@@ -68,11 +67,7 @@
 
                         <div class="bg-green-50 rounded-xl p-4 mb-6 border border-green-200">
                             <div class="flex justify-between items-center mb-3 pb-3 border-b border-green-200">
-                                <div class="flex gap-3 text-base sm:text-lg font-medium text-green-700">
-                                    <span id="summary-box">กล่อง: <span class="text-xl sm:text-2xl font-bold text-green-600">0</span> ชิ้น</span>
-                                    <span id="summary-bucket">ถัง: <span class="text-xl sm:text-2xl font-bold text-green-600">0</span> ชิ้น</span>
-                                    <span id="summary-pack">ห่อ: <span class="text-xl sm:text-2xl font-bold text-green-600">0</span> ชิ้น</span>
-                                </div>
+                                <div id="summary-units" class="flex flex-wrap gap-x-4 gap-y-1 text-base sm:text-lg font-medium text-green-700"></div>
                                 <div class="text-base sm:text-lg font-medium text-green-700 whitespace-nowrap ml-4">
                                     รวมทั้งหมด: <span id="summary-total-qty" class="text-xl sm:text-2xl font-bold text-green-600">0</span> ชิ้น
                                 </div>
@@ -170,9 +165,15 @@
                 </div>
             </div>
 
-            <!-- รูปสินค้า -->
-            <div class="bg-white rounded-3xl shadow-xl p-8 mb-6 border-t-8 border-green-500">
-                <h2 class="text-2xl font-bold text-gray-800 mb-4">🖼️ จัดการรูปภาพสินค้า</h2>
+            <!-- จัดการสินค้า + สต๊อก -->
+            <div class="bg-white rounded-3xl shadow-xl p-6 sm:p-8 mb-6 border-t-8 border-green-500">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-4">
+                    <div class="text-center sm:text-left">
+                        <h2 class="text-2xl font-bold text-gray-800">📦 จัดการสินค้าและสต๊อก</h2>
+                        <p class="text-sm text-gray-500">เพิ่ม แก้ไข ลบสินค้า ปรับราคา สต๊อก และรูปภาพ สต๊อกจะลดลงอัตโนมัติเมื่อมีคนสั่งซื้อ</p>
+                    </div>
+                    <button type="button" onclick="openProductForm()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow font-medium transition-colors whitespace-nowrap">➕ เพิ่มสินค้า</button>
+                </div>
                 <div id="admin-product-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
@@ -217,7 +218,7 @@
 
                 <div class="overflow-x-auto rounded-xl border border-gray-200" id="pdf-content">
                     <div id="pdf-header" class="hidden text-center mb-6 pt-4">
-                        <h2 class="text-2xl font-bold">รายงานการสั่งซื้อ ร้านกล้วยไข่อบเนย</h2>
+                        <h2 class="text-2xl font-bold">รายงานการสั่งซื้อ ร้านกล้วยอบเนย</h2>
                         <p class="text-gray-500" id="pdf-date"></p>
                     </div>
                     <table class="min-w-full divide-y divide-gray-200">
@@ -253,6 +254,56 @@
             </a>
         </div>
     </footer>
+
+    <!-- Product Form Modal (เพิ่ม/แก้ไขสินค้า) -->
+    <div id="productModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="absolute w-full h-full bg-gray-900 opacity-50" onclick="closeProductForm()"></div>
+        <div class="bg-white w-11/12 md:max-w-lg mx-auto rounded-2xl shadow-2xl z-50 max-h-[90vh] overflow-y-auto">
+            <form id="productForm" onsubmit="handleProductSubmit(event)" class="py-6 px-6 space-y-4">
+                <p id="productFormTitle" class="text-2xl font-bold text-gray-800">เพิ่มสินค้าใหม่</p>
+                <input type="hidden" id="pfId">
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อสินค้า *</label>
+                        <input type="text" id="pfName" required maxlength="80" placeholder="เช่น กล้วยอบเนย" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">หน่วย</label>
+                        <input type="text" id="pfUnit" maxlength="20" placeholder="กล่อง" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ราคาต่อหน่วย (บาท) *</label>
+                        <input type="number" id="pfPrice" required min="1" max="100000" step="1" inputmode="numeric" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">จำนวนในสต๊อก *</label>
+                        <input type="number" id="pfStock" required min="0" max="100000" step="1" inputmode="numeric" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                    </div>
+                </div>
+                <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
+                    <p class="text-sm font-medium text-gray-700 mb-2">🔥 โปรโมชัน (ไม่บังคับ)</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">ซื้อครบ (จำนวน)</label>
+                            <input type="number" id="pfPromoQty" min="2" max="10000" step="1" inputmode="numeric" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">ราคารวม (บาท)</label>
+                            <input type="number" id="pfPromoPrice" min="1" max="1000000" step="1" inputmode="numeric" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">เว้นว่างทั้งสองช่องถ้าไม่มีโปรโมชัน เช่น ครบ 12 ห่อ ราคา 200 บาท</p>
+                </div>
+                <p id="pfImageHint" class="text-xs text-gray-500">📸 เพิ่มรูปได้หลังบันทึก โดยกด "เปลี่ยนรูป" ที่การ์ดสินค้า</p>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeProductForm()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-6 rounded-lg transition-colors">ยกเลิก</button>
+                    <button type="submit" id="pfSubmit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors disabled:opacity-60">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Modal -->
     <div id="customModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
@@ -310,21 +361,11 @@
         let orders = [];
         let currentLogo = 'https://placehold.co/100x100/EAB308/ffffff?text=Logo';
 
-        // ราคาต้องตรงกับ PRODUCTS ใน Code.gs (เซิร์ฟเวอร์เป็นผู้คำนวณยอดจริง)
-        const products = [
-            { id: 'p1', name: 'กล้วยอบเนย (กล่อง)', price: 50, image: 'https://placehold.co/400x300/EAB308/ffffff?text=Banana+Box' },
-            { id: 'p2', name: 'กล้วยออริจินัล (กล่อง)', price: 50, image: 'https://placehold.co/400x300/EAB308/ffffff?text=Original+Box' },
-            { id: 'p3', name: 'กล้วยอบเนย (ถัง)', price: 50, image: 'https://placehold.co/400x300/EAB308/ffffff?text=Banana+Bucket' },
-            { id: 'p4', name: 'กล้วยออริจินัล (ถัง)', price: 50, image: 'https://placehold.co/400x300/EAB308/ffffff?text=Original+Bucket' },
-            { id: 'p5', name: 'กล้วยอบเนย (ห่อเล็ก)', price: 20, promoQty: 12, promoPrice: 200, image: 'https://placehold.co/400x300/EAB308/ffffff?text=Banana+Pack' },
-            { id: 'p6', name: 'กล้วยออริจินัล (ห่อเล็ก)', price: 20, promoQty: 12, promoPrice: 200, image: 'https://placehold.co/400x300/EAB308/ffffff?text=Original+Pack' }
-        ];
+        // รายการสินค้า/ราคา/สต๊อก โหลดจากเซิร์ฟเวอร์ (ชีต Products) เซิร์ฟเวอร์เป็นผู้ตัดสินราคาและสต๊อกจริงตอนสั่งซื้อ
+        let products = [];
+        let productsLoaded = false;
 
-        function emptyCart() {
-            const c = {};
-            products.forEach(p => { c[p.id] = 0; });
-            return c;
-        }
+        function emptyCart() { return {}; }   // { รหัสสินค้า: จำนวน }
         let cart = emptyCart();
 
         // ---------------------------------------------------------
@@ -408,108 +449,254 @@
         // ---------------------------------------------------------
         // สินค้า + ตะกร้า
         // ---------------------------------------------------------
-        function formatProductName(name) {
-            return escapeHTML(name).replace(/\((.*?)\)/g, '<br><span class="text-sm text-gray-500 font-normal">($1)</span>');
+        // รับรายการสินค้าจากเซิร์ฟเวอร์ แล้วปรับตะกร้าให้ไม่เกินสต๊อก คืนค่า true ถ้าข้อมูลเปลี่ยน
+        function applyProducts(list) {
+            const before = JSON.stringify(products);
+            products = (Array.isArray(list) ? list : []).map(p => ({
+                id: String(p.id),
+                name: String(p.name || ''),
+                unit: String(p.unit || ''),
+                price: Number(p.price) || 0,
+                stock: Math.max(0, Number(p.stock) || 0),
+                promoQty: Number(p.promoQty) || 0,
+                promoPrice: Number(p.promoPrice) || 0,
+                image: String(p.image || '')
+            }));
+            productsLoaded = true;
+            Object.keys(cart).forEach(id => {
+                const p = products.find(x => x.id === id);
+                if (!p) { delete cart[id]; return; }
+                const max = Math.min(MAX_QTY, p.stock);
+                if (cart[id] > max) { if (max > 0) cart[id] = max; else delete cart[id]; }
+            });
+            return JSON.stringify(products) !== before;
+        }
+
+        function stockBadge(p) {
+            const unit = p.unit ? ' ' + escapeHTML(p.unit) : '';
+            if (p.stock <= 0) return '<span class="text-red-600 font-semibold">(หมดแล้ว)</span>';
+            const color = p.stock <= 5 ? 'text-amber-600 font-semibold' : 'text-gray-500 font-normal';
+            return `<span class="${color}">(มี ${p.stock}${unit})</span>`;
         }
 
         function renderCustomerProducts() {
             const container = document.getElementById('product-container');
-            container.innerHTML = '';
+            if (!productsLoaded) {
+                container.innerHTML = '<p class="col-span-full text-center text-gray-400 py-10">⏳ กำลังโหลดสินค้า...</p>';
+                updateCartSummary();
+                return;
+            }
+            if (products.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-center text-gray-400 py-10">ยังไม่มีสินค้าในขณะนี้</p>';
+                updateCartSummary();
+                return;
+            }
 
-            products.forEach(p => {
-                const promoBadge = p.promoQty ? `<div class="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded shadow">PROMO</div>` : '';
-                const promoText = p.promoQty ? `<p class="text-xs text-red-500 mt-1">🔥 ${p.promoQty} ห่อ เพียง ${p.promoPrice} บาท</p>` : '';
-
-                container.innerHTML += `
-                    <div class="bg-white rounded-2xl shadow hover:shadow-lg transition-shadow overflow-hidden border border-gray-100 flex flex-row relative">
+            container.innerHTML = products.map(p => {
+                const qty = cart[p.id] || 0;
+                const soldOut = p.stock <= 0;
+                const maxQty = Math.min(MAX_QTY, p.stock);
+                const promoBadge = p.promoQty ? '<div class="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded shadow">PROMO</div>' : '';
+                const promoText = p.promoQty ? `<p class="text-xs text-red-500 mt-1">🔥 ${p.promoQty} ${escapeHTML(p.unit || 'ชิ้น')} เพียง ${p.promoPrice} บาท</p>` : '';
+                const id = escapeHTML(p.id);
+                return `
+                    <div class="bg-white rounded-2xl shadow hover:shadow-lg transition-shadow overflow-hidden border border-gray-100 flex flex-row relative ${soldOut ? 'opacity-60' : ''}">
                         ${promoBadge}
                         <div class="w-1/3 sm:w-2/5 h-32 sm:h-auto overflow-hidden">
                             <img src="${escapeHTML(sizedUrl(p.image, 500))}" loading="lazy" decoding="async" onerror="imgFallback(this)" alt="${escapeHTML(p.name)}" class="w-full h-full object-cover transform hover:scale-110 transition-transform duration-500">
                         </div>
                         <div class="w-2/3 sm:w-3/5 p-4 flex flex-col justify-between">
                             <div>
-                                <h3 class="font-bold text-gray-800 leading-tight">${formatProductName(p.name)}</h3>
+                                <h3 class="font-bold text-gray-800 leading-tight break-words">${escapeHTML(p.name)}<br><span class="text-sm">${stockBadge(p)}</span></h3>
                                 <p class="text-yellow-500 font-semibold mt-1">ราคา ${p.price} บาท</p>
                                 ${promoText}
                             </div>
                             <div class="flex items-center justify-between mt-3 bg-green-50 rounded-full p-1 border border-green-100">
-                                <button type="button" onclick="updateQty('${p.id}', -1)" class="w-8 h-8 rounded-full bg-white text-green-600 hover:bg-green-200 font-bold text-lg shadow-sm transition-colors select-none flex items-center justify-center">-</button>
-                                <span class="font-bold text-green-800 px-2 w-10 text-center select-none" id="qty-${p.id}">${cart[p.id]}</span>
-                                <button type="button" onclick="updateQty('${p.id}', 1)" class="w-8 h-8 rounded-full bg-green-500 text-white hover:bg-green-600 font-bold text-lg shadow-sm transition-colors select-none flex items-center justify-center">+</button>
+                                <button type="button" data-id="${id}" onclick="updateQty(this.dataset.id, -1)" ${soldOut ? 'disabled' : ''} class="w-8 h-8 rounded-full bg-white text-green-600 hover:bg-green-200 font-bold text-lg shadow-sm transition-colors select-none flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed">-</button>
+                                <span class="font-bold text-green-800 px-2 w-10 text-center select-none" id="qty-${id}">${qty}</span>
+                                <button type="button" id="plus-${id}" data-id="${id}" onclick="updateQty(this.dataset.id, 1)" ${qty >= maxQty ? 'disabled' : ''} class="w-8 h-8 rounded-full bg-green-500 text-white hover:bg-green-600 font-bold text-lg shadow-sm transition-colors select-none flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed">+</button>
                             </div>
                         </div>
                     </div>
                 `;
-            });
+            }).join('');
             updateCartSummary();
         }
 
         function renderAdminProducts() {
             const container = document.getElementById('admin-product-container');
-            container.innerHTML = '';
+            if (!productsLoaded) {
+                container.innerHTML = '<p class="col-span-full text-center text-gray-400 py-6">⏳ กำลังโหลดสินค้า...</p>';
+                return;
+            }
+            if (products.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-center text-gray-400 py-6">ยังไม่มีสินค้า กดปุ่ม "เพิ่มสินค้า" เพื่อเริ่มต้น</p>';
+                return;
+            }
 
-            products.forEach(p => {
-                container.innerHTML += `
-                    <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 flex flex-row gap-4 items-center">
-                        <img id="admin-img-${p.id}" src="${escapeHTML(sizedUrl(p.image, 300))}" loading="lazy" decoding="async" onerror="imgFallback(this)" alt="${escapeHTML(p.name)}" class="w-24 h-24 rounded-lg object-cover shadow-sm">
-                        <div class="flex-grow">
-                            <h3 class="font-bold text-gray-800">${escapeHTML(p.name)}</h3>
-                            <p class="text-sm text-gray-500 mb-2">ราคา ${p.price} บาท</p>
-                            <label class="cursor-pointer bg-white hover:bg-gray-100 text-gray-700 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors border border-gray-300 inline-block shadow-sm">
-                                <span>📸 เปลี่ยนรูป</span>
-                                <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleImageUpload(event, '${p.id}')">
-                            </label>
+            container.innerHTML = products.map(p => {
+                const id = escapeHTML(p.id);
+                const unit = p.unit ? ' ' + escapeHTML(p.unit) : '';
+                const stockColor = p.stock <= 0 ? 'text-red-600' : (p.stock <= 5 ? 'text-amber-600' : 'text-green-600');
+                const promo = p.promoQty ? ` · 🔥 ครบ ${p.promoQty} เพียง ${p.promoPrice} บาท` : '';
+                return `
+                    <div class="bg-gray-50 rounded-xl p-4 border border-gray-200 flex flex-row gap-4 items-start">
+                        <img id="admin-img-${id}" src="${escapeHTML(sizedUrl(p.image, 300))}" loading="lazy" decoding="async" onerror="imgFallback(this)" alt="${escapeHTML(p.name)}" class="w-24 h-24 rounded-lg object-cover shadow-sm flex-shrink-0">
+                        <div class="flex-grow min-w-0">
+                            <h3 class="font-bold text-gray-800 break-words">${escapeHTML(p.name)}${p.unit ? ` <span class="text-gray-500 font-normal">(${escapeHTML(p.unit)})</span>` : ''}</h3>
+                            <p class="text-sm text-gray-500">ราคา ${p.price} บาท${promo}</p>
+                            <p class="text-sm mt-1">สต๊อก: <span class="${stockColor} font-bold">${p.stock <= 0 ? 'หมด' : p.stock + unit}</span></p>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <label class="cursor-pointer bg-white hover:bg-gray-100 text-gray-700 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors border border-gray-300 inline-block shadow-sm">
+                                    <span>📸 เปลี่ยนรูป</span>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" data-id="${id}" onchange="handleImageUpload(event, this.dataset.id)">
+                                </label>
+                                <button type="button" data-id="${id}" onclick="openProductForm(this.dataset.id)" class="bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors">✏️ แก้ไข</button>
+                                <button type="button" data-id="${id}" onclick="confirmDeleteProduct(this.dataset.id)" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors">🗑️ ลบ</button>
+                            </div>
                         </div>
                     </div>
                 `;
-            });
+            }).join('');
         }
 
         function updateQty(id, change) {
-            const newQty = Math.min(MAX_QTY, Math.max(0, cart[id] + change));
-            cart[id] = newQty;
-            document.getElementById(`qty-${id}`).innerText = newQty;
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            const max = Math.min(MAX_QTY, p.stock);
+            const cur = cart[id] || 0;
+            let next = cur + change;
+            if (next > max) {
+                showToast(`สินค้ามีเพียง ${p.stock} ${p.unit || 'ชิ้น'}`);
+                next = max;
+            }
+            next = Math.max(0, next);
+            if (next > 0) cart[id] = next; else delete cart[id];
+
+            const qEl = document.getElementById(`qty-${id}`);
+            if (qEl) qEl.innerText = next;
+            const plus = document.getElementById(`plus-${id}`);
+            if (plus) plus.disabled = next >= max;
             updateCartSummary();
         }
 
         function updateCartSummary() {
             const container = document.getElementById('cart-items');
-            container.innerHTML = '';
+            let grandTotal = 0, totalItems = 0;
+            const unitCounts = {};
+            const rows = [];
 
-            let grandTotal = 0, totalItems = 0, boxCount = 0, bucketCount = 0, packCount = 0;
-
-            for (const [id, qty] of Object.entries(cart)) {
-                if (qty > 0) {
-                    const product = products.find(p => p.id === id);
-                    const itemTotal = calcItemTotal(product, qty);
-                    grandTotal += itemTotal;
-                    totalItems += qty;
-
-                    if (product.name.includes('กล่อง')) boxCount += qty;
-                    else if (product.name.includes('ถัง')) bucketCount += qty;
-                    else if (product.name.includes('ห่อ')) packCount += qty;
-
-                    container.innerHTML += `
-                        <div class="flex justify-between items-center border-b border-gray-100 pb-2">
-                            <div>
-                                <span class="font-medium text-gray-800">${escapeHTML(product.name)}</span>
-                                <span class="text-green-600 font-bold ml-2">x${qty}</span>
-                            </div>
-                            <span class="font-medium text-gray-800">${itemTotal} ฿</span>
+            Object.entries(cart).forEach(([id, qty]) => {
+                const p = products.find(x => x.id === id);
+                if (!p || qty <= 0) return;
+                const itemTotal = calcItemTotal(p, qty);
+                grandTotal += itemTotal;
+                totalItems += qty;
+                const u = p.unit || 'ชิ้น';
+                unitCounts[u] = (unitCounts[u] || 0) + qty;
+                rows.push(`
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                        <div>
+                            <span class="font-medium text-gray-800">${escapeHTML(p.name)}${p.unit ? ' (' + escapeHTML(p.unit) + ')' : ''}</span>
+                            <span class="text-green-600 font-bold ml-2">x${qty}</span>
                         </div>
-                    `;
-                }
-            }
+                        <span class="font-medium text-gray-800">${itemTotal} ฿</span>
+                    </div>
+                `);
+            });
 
-            if (totalItems === 0) {
-                container.innerHTML = '<p class="text-center text-gray-400 mt-8">ยังไม่มีสินค้าในตะกร้า</p>';
-            }
+            container.innerHTML = rows.length
+                ? rows.join('')
+                : '<p class="text-center text-gray-400 mt-8">ยังไม่มีสินค้าในตะกร้า</p>';
 
-            document.getElementById('summary-box').innerHTML = `กล่อง: <span class="text-xl sm:text-2xl font-bold text-green-600">${boxCount}</span> ชิ้น`;
-            document.getElementById('summary-bucket').innerHTML = `ถัง: <span class="text-xl sm:text-2xl font-bold text-green-600">${bucketCount}</span> ชิ้น`;
-            document.getElementById('summary-pack').innerHTML = `ห่อ: <span class="text-xl sm:text-2xl font-bold text-green-600">${packCount}</span> ชิ้น`;
+            document.getElementById('summary-units').innerHTML = Object.keys(unitCounts).map(u =>
+                `<span>${escapeHTML(u)}: <span class="text-xl sm:text-2xl font-bold text-green-600">${unitCounts[u]}</span> ชิ้น</span>`
+            ).join('') || '<span class="text-gray-400">-</span>';
             document.getElementById('summary-total-qty').innerText = totalItems;
             document.getElementById('grand-total').innerText = grandTotal.toLocaleString();
+        }
+
+        // ---------------------------------------------------------
+        // เพิ่ม / แก้ไข / ลบสินค้า (Admin)
+        // ---------------------------------------------------------
+        function openProductForm(id) {
+            const p = id ? products.find(x => x.id === id) : null;
+            if (id && !p) return;
+            document.getElementById('productFormTitle').innerText = p ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่';
+            document.getElementById('pfId').value = p ? p.id : '';
+            document.getElementById('pfName').value = p ? p.name : '';
+            document.getElementById('pfUnit').value = p ? p.unit : '';
+            document.getElementById('pfPrice').value = p ? p.price : '';
+            document.getElementById('pfStock').value = p ? p.stock : '';
+            document.getElementById('pfPromoQty').value = p && p.promoQty ? p.promoQty : '';
+            document.getElementById('pfPromoPrice').value = p && p.promoPrice ? p.promoPrice : '';
+            document.getElementById('pfImageHint').classList.toggle('hidden', !!p);
+            document.getElementById('productModal').classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+            document.getElementById('pfName').focus();
+        }
+
+        function closeProductForm() {
+            document.getElementById('productModal').classList.add('opacity-0', 'pointer-events-none');
+            document.body.classList.remove('modal-active');
+        }
+
+        function refreshProductViews() {
+            renderCustomerProducts();
+            renderAdminProducts();
+            saveInitCache();
+        }
+
+        async function handleProductSubmit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('pfSubmit');
+            const product = {
+                id: document.getElementById('pfId').value,
+                name: document.getElementById('pfName').value.trim(),
+                unit: document.getElementById('pfUnit').value.trim(),
+                price: document.getElementById('pfPrice').value,
+                stock: document.getElementById('pfStock').value,
+                promoQty: document.getElementById('pfPromoQty').value,
+                promoPrice: document.getElementById('pfPromoPrice').value
+            };
+            btn.disabled = true;
+            showToast('⏳ กำลังบันทึกสินค้า...');
+            try {
+                const res = await apiCall('saveProduct', { product });
+                closeProductForm();
+                if (handleUnauthorized(res)) return;
+                if (res.success) {
+                    applyProducts(res.data.products);
+                    refreshProductViews();
+                    showToast('✅ บันทึกสินค้าเรียบร้อย');
+                } else {
+                    showModal('บันทึกไม่สำเร็จ', res.message);
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function confirmDeleteProduct(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            const label = p.name + (p.unit ? ' (' + p.unit + ')' : '');
+            showConfirm('ยืนยันการลบสินค้า',
+                `ต้องการลบ "${label}" ออกจากระบบใช่หรือไม่?\n\nรายการสั่งซื้อเดิมจะไม่ถูกลบ แต่สินค้านี้จะหายจากหน้าสั่งซื้อและกู้คืนไม่ได้`,
+                () => deleteProduct(id));
+        }
+
+        async function deleteProduct(id) {
+            showToast('⏳ กำลังลบสินค้า...');
+            const res = await apiCall('deleteProduct', { id: String(id) });
+            if (handleUnauthorized(res)) return;
+            if (res.success) {
+                applyProducts(res.data.products);
+                refreshProductViews();
+                showToast('✅ ลบสินค้าเรียบร้อยแล้ว');
+            } else {
+                showModal('ลบไม่สำเร็จ', res.message);
+            }
         }
 
         // ---------------------------------------------------------
@@ -777,7 +964,10 @@
 
         async function refreshOrdersStatus() {
             const res = await apiCall('init');
-            if (res.success && res.data) setOrdersOpenState(res.data.ORDERS_OPEN !== '0');
+            if (res.success && res.data) {
+                setOrdersOpenState(res.data.ORDERS_OPEN !== '0');
+                if (applyInitData(res.data)) { renderCustomerProducts(); renderAdminProducts(); }
+            }
         }
 
         async function handleOrderSubmit(e) {
@@ -819,11 +1009,16 @@
                 if (res.success) {
                     document.getElementById('orderForm').reset();
                     cart = emptyCart();
+                    if (res.data && res.data.products) applyProducts(res.data.products);
                     renderCustomerProducts();
+                    saveInitCache();
                     const total = Number(res.data && res.data.total) || 0;
                     showModal('สำเร็จ!', `ขอบคุณสำหรับการสั่งซื้อ 🍌\nยอดรวม ${total.toLocaleString()} บาท\nเราได้รับข้อมูลของคุณและบันทึกลงระบบแล้ว`);
                 } else {
-                    if (res.message === 'ORDERS_CLOSED') {
+                    if (typeof res.message === 'string' && res.message.startsWith('STOCK:')) {
+                        showModal('สินค้าไม่เพียงพอ', res.message.slice(6) + '\nกรุณาปรับจำนวนสินค้าแล้วสั่งซื้ออีกครั้ง');
+                        refreshProducts();
+                    } else if (res.message === 'ORDERS_CLOSED') {
                         setOrdersOpenState(false);
                         showOrdersClosedModal();
                     } else {
@@ -1035,7 +1230,7 @@
         // ---------------------------------------------------------
         // Init
         // ---------------------------------------------------------
-        const CACHE_KEY = 'bananaShopInit_v1';
+        const CACHE_KEY = 'bananaShopInit_v2';
 
         function readInitCache() {
             try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; }
@@ -1043,9 +1238,7 @@
 
         function saveInitCache() {
             try {
-                const data = { LOGO_URL: currentLogo };
-                products.forEach(p => { data['IMG_' + p.id] = p.image; });
-                localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+                localStorage.setItem(CACHE_KEY, JSON.stringify({ LOGO_URL: currentLogo, products: products }));
             } catch (e) { /* ใช้แคชไม่ได้ก็ข้าม */ }
         }
 
@@ -1055,38 +1248,63 @@
             document.getElementById('adminLogoPreview').src = sizedUrl(currentLogo, 300);
         }
 
-        // ใส่ข้อมูลรูป (จากแคชหรือเซิร์ฟเวอร์) คืนค่า true ถ้ารูปสินค้ามีการเปลี่ยน
+        // ใส่ข้อมูล (จากแคชหรือเซิร์ฟเวอร์) คืนค่า true ถ้าต้องวาดหน้าสินค้าใหม่
         function applyInitData(data) {
             let changed = false;
             if (data.LOGO_URL && safeUrl(data.LOGO_URL) !== currentLogo) setLogo(data.LOGO_URL);
-            products.forEach(p => {
-                const u = data['IMG_' + p.id];
-                if (u && u !== p.image) { p.image = u; changed = true; }
-            });
+            if (Array.isArray(data.products)) {
+                const wasLoaded = productsLoaded;
+                changed = applyProducts(data.products) || !wasLoaded;
+            }
             return changed;
         }
 
+        // ดึงสต๊อก/สถานะล่าสุดจากเซิร์ฟเวอร์ (ใช้ตอนกลับมาที่แท็บ และหลังสั่งซื้อไม่สำเร็จ)
+        async function refreshProducts() {
+            const res = await apiCall('init');
+            if (res.success && res.data) {
+                setOrdersOpenState(res.data.ORDERS_OPEN !== '0');
+                if (applyInitData(res.data)) {
+                    renderCustomerProducts();
+                    if (isAdminLoggedIn) renderAdminProducts();
+                }
+                saveInitCache();
+            }
+        }
+
         async function initApp() {
-            // 1) แสดงรูปจากแคชในเครื่องทันที (ถ้าเคยเข้าเว็บมาก่อน)
             updateOrdersUI();
+            // 1) แสดงสินค้า/รูปจากแคชในเครื่องทันที (ถ้าเคยเข้าเว็บมาก่อน)
             const cached = readInitCache();
             if (cached) { try { applyInitData(cached); } catch (e) { /* ข้าม */ } }
             try { renderCustomerProducts(); } catch (err) { console.error('Render Error:', err); }
 
-            // 2) ถามเซิร์ฟเวอร์เบื้องหลัง แล้วอัปเดตเฉพาะเมื่อมีรูปเปลี่ยน
+            // 2) ถามเซิร์ฟเวอร์เบื้องหลัง เพื่ออัปเดตสต๊อกและสถานะล่าสุด
             try {
                 const res = await apiCall('init');
                 if (res.success && res.data) {
-                    if (applyInitData(res.data)) renderCustomerProducts();
+                    if (applyInitData(res.data)) {
+                        renderCustomerProducts();
+                        if (isAdminLoggedIn) renderAdminProducts();
+                    }
                     const open = res.data.ORDERS_OPEN !== '0';
                     setOrdersOpenState(open);
                     if (!open) showOrdersClosedModal();   // แจ้งทันทีที่เปิดเว็บตอนปิดรับออเดอร์
                     saveInitCache();
+                } else if (!productsLoaded) {
+                    document.getElementById('product-container').innerHTML =
+                        '<div class="col-span-full text-center py-10 text-red-500">โหลดสินค้าไม่สำเร็จ ' +
+                        '<button type="button" onclick="initApp()" class="ml-2 underline">ลองใหม่</button></div>';
                 }
             } catch (e) {
-                console.log('ใช้งานรูปภาพตัวอย่างเริ่มต้น');
+                console.log('โหลดข้อมูลจากเซิร์ฟเวอร์ไม่สำเร็จ');
             }
         }
+
+        // กลับมาเปิดแท็บเว็บอีกครั้ง -> อัปเดตสต๊อกล่าสุด
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && productsLoaded) refreshProducts();
+        });
 
         initApp();
     </script>
