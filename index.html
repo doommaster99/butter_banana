@@ -124,6 +124,7 @@
                     <button type="button" onclick="switchView('customer-view')" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 rounded-xl transition-colors mt-2">
                         กลับหน้าแรก
                     </button>
+                    <button type="button" id="forgotPwdBtn" onclick="openResetModal()" class="text-sm text-green-700 hover:text-green-800 underline pt-2">ลืมรหัสผ่าน?</button>
                 </form>
             </div>
         </div>
@@ -254,6 +255,36 @@
             </a>
         </div>
     </footer>
+
+    <!-- Reset Password Modal (ลืมรหัสผ่านทางอีเมล) -->
+    <div id="resetModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="absolute w-full h-full bg-gray-900 opacity-50" onclick="closeResetModal()"></div>
+        <div class="bg-white w-11/12 md:max-w-md mx-auto rounded-2xl shadow-2xl z-50 max-h-[90vh] overflow-y-auto">
+            <form id="resetRequestForm" onsubmit="handleResetRequest(event)" class="py-6 px-6 space-y-4">
+                <p class="text-2xl font-bold text-gray-800">ลืมรหัสผ่าน</p>
+                <p class="text-sm text-gray-500">กรอกอีเมลเจ้าของระบบ ระบบจะส่งรหัสยืนยัน 6 หลักไปให้ (ใช้ได้เฉพาะอีเมลที่ลงทะเบียนไว้เท่านั้น)</p>
+                <input type="email" id="resetEmail" required maxlength="100" autocomplete="email" placeholder="อีเมลเจ้าของระบบ" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100">ยกเลิก</button>
+                    <button type="submit" id="resetRequestBtn" class="px-4 py-2 rounded-xl bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">ส่งรหัสยืนยัน</button>
+                </div>
+            </form>
+            <form id="resetConfirmForm" onsubmit="handleResetConfirm(event)" class="hidden py-6 px-6 space-y-4">
+                <p class="text-2xl font-bold text-gray-800">ตั้งรหัสผ่านใหม่</p>
+                <p class="text-sm text-gray-500">ถ้าอีเมลนั้นเป็นของเจ้าของระบบ จะได้รับรหัส 6 หลัก อายุ 10 นาที (ตรวจสอบกล่องสแปมด้วย)</p>
+                <input type="text" id="resetCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="รหัสยืนยัน 6 หลัก" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none tracking-widest text-center text-lg">
+                <input type="password" id="resetNewPwd" required maxlength="64" autocomplete="new-password" placeholder="รหัสผ่านใหม่ (6 ตัวขึ้นไป A-Z a-z 0-9)" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                <input type="password" id="resetNewPwd2" required maxlength="64" autocomplete="new-password" placeholder="ยืนยันรหัสผ่านใหม่" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-green-400 outline-none">
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" id="resetResendBtn" onclick="resendResetCode()" class="text-sm text-green-700 underline disabled:text-gray-400 disabled:no-underline" disabled>ส่งรหัสอีกครั้ง</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100">ยกเลิก</button>
+                        <button type="submit" id="resetConfirmBtn" class="px-4 py-2 rounded-xl bg-green-600 text-white hover:bg-green-700 disabled:opacity-50">เปลี่ยนรหัสผ่าน</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Product Form Modal (เพิ่ม/แก้ไขสินค้า) -->
     <div id="productModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
@@ -804,6 +835,7 @@
 
             if (res.success) {
                 document.getElementById('changePasswordForm').reset();
+                resetPasswordToggles();
                 showModal('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
             } else {
                 showModal('ผิดพลาด', res.message);
@@ -863,6 +895,141 @@
         }
 
         // ---------------------------------------------------------
+        // ปุ่มรูปตา แสดง/ซ่อนรหัสผ่าน (ใส่ให้ทุกช่องรหัสผ่านอัตโนมัติ)
+        // ---------------------------------------------------------
+        const EYE_ICON = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>';
+        const EYE_OFF_ICON = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>';
+
+        function setPwVisible(input, btn, visible) {
+            input.type = visible ? 'text' : 'password';
+            btn.innerHTML = visible ? EYE_OFF_ICON : EYE_ICON;
+            btn.setAttribute('aria-pressed', String(visible));
+            btn.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+            btn.title = visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+        }
+
+        function addPasswordToggles() {
+            document.querySelectorAll('input[type="password"]').forEach(input => {
+                if (input.dataset.pwToggle) return;
+                input.dataset.pwToggle = '1';
+                const wrap = document.createElement('div');
+                wrap.className = 'relative';
+                input.parentNode.insertBefore(wrap, input);
+                wrap.appendChild(input);
+                input.style.paddingRight = '3rem';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-600 focus:outline-none focus:text-green-600';
+                btn.addEventListener('click', () => setPwVisible(input, btn, input.type === 'password'));
+                wrap.appendChild(btn);
+                input._pwBtn = btn;
+                setPwVisible(input, btn, false);
+            });
+        }
+
+        // กลับเป็นซ่อนรหัสทุกช่อง (เรียกตอนสลับหน้า/ออกจากระบบ กันรหัสค้างโชว์)
+        function resetPasswordToggles() {
+            document.querySelectorAll('input[data-pw-toggle]').forEach(input => setPwVisible(input, input._pwBtn, false));
+        }
+
+        // ---------------------------------------------------------
+        // ลืมรหัสผ่าน (ส่งรหัสยืนยันทางอีเมล)
+        // ---------------------------------------------------------
+        let resetEmailValue = '';
+        let resetTimer = null;
+
+        function openResetModal() {
+            document.getElementById('resetRequestForm').classList.remove('hidden');
+            document.getElementById('resetConfirmForm').classList.add('hidden');
+            document.getElementById('resetRequestForm').reset();
+            document.getElementById('resetConfirmForm').reset();
+            document.getElementById('resetModal').classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+            setTimeout(() => document.getElementById('resetEmail').focus(), 50);
+        }
+
+        function closeResetModal() {
+            clearInterval(resetTimer);
+            resetEmailValue = '';
+            document.getElementById('resetModal').classList.add('opacity-0', 'pointer-events-none');
+            document.body.classList.remove('modal-active');
+            document.getElementById('resetConfirmForm').reset();
+            resetPasswordToggles();
+        }
+
+        function startResendCooldown(sec) {
+            const btn = document.getElementById('resetResendBtn');
+            clearInterval(resetTimer);
+            let left = sec;
+            btn.disabled = true;
+            btn.textContent = `ส่งรหัสอีกครั้ง (${left})`;
+            resetTimer = setInterval(() => {
+                left--;
+                if (left <= 0) {
+                    clearInterval(resetTimer);
+                    btn.disabled = false;
+                    btn.textContent = 'ส่งรหัสอีกครั้ง';
+                } else {
+                    btn.textContent = `ส่งรหัสอีกครั้ง (${left})`;
+                }
+            }, 1000);
+        }
+
+        async function requestResetCode(email, btn) {
+            btn.disabled = true;
+            const res = await apiCall('requestPasswordReset', { email });
+            btn.disabled = false;
+            if (!res.success) {
+                showModal('ขอรหัสไม่สำเร็จ', res.message || 'เกิดข้อผิดพลาด');
+                return false;
+            }
+            return true;
+        }
+
+        async function handleResetRequest(e) {
+            e.preventDefault();
+            const email = document.getElementById('resetEmail').value.trim();
+            if (!email) return;
+            if (!(await requestResetCode(email, document.getElementById('resetRequestBtn')))) return;
+            resetEmailValue = email;
+            document.getElementById('resetRequestForm').classList.add('hidden');
+            document.getElementById('resetConfirmForm').classList.remove('hidden');
+            startResendCooldown(30);
+            setTimeout(() => document.getElementById('resetCode').focus(), 50);
+        }
+
+        async function resendResetCode() {
+            const btn = document.getElementById('resetResendBtn');
+            if (!resetEmailValue) return;
+            if (await requestResetCode(resetEmailValue, btn)) {
+                startResendCooldown(30);
+                showModal('ส่งแล้ว', 'หากอีเมลถูกต้อง จะได้รับรหัสใหม่ (รหัสเก่าใช้ไม่ได้แล้ว)');
+            } else {
+                startResendCooldown(30);
+            }
+        }
+
+        async function handleResetConfirm(e) {
+            e.preventDefault();
+            const code = document.getElementById('resetCode').value.trim();
+            const p1 = document.getElementById('resetNewPwd').value;
+            const p2 = document.getElementById('resetNewPwd2').value;
+            if (!/^\d{6}$/.test(code)) { showModal('ข้อมูลไม่ถูกต้อง', 'รหัสยืนยันต้องเป็นตัวเลข 6 หลัก'); return; }
+            if (p1 !== p2) { showModal('ข้อมูลไม่ถูกต้อง', 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'); return; }
+            if (!/^[a-zA-Z0-9]{6,64}$/.test(p1) || (p1.match(/[a-zA-Z]/g) || []).length < 3) {
+                showModal('รหัสผ่านไม่ผ่านเงื่อนไข', 'ต้องยาว 6 ตัวขึ้นไป ใช้ได้เฉพาะ A-Z, a-z, 0-9 และมีตัวอักษรอย่างน้อย 3 ตัว');
+                return;
+            }
+            const btn = document.getElementById('resetConfirmBtn');
+            btn.disabled = true;
+            const res = await apiCall('confirmPasswordReset', { email: resetEmailValue, code, newPassword: p1 });
+            btn.disabled = false;
+            if (!res.success) { showModal('เปลี่ยนรหัสผ่านไม่สำเร็จ', res.message || 'เกิดข้อผิดพลาด'); return; }
+            closeResetModal();
+            showModal('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสผ่านใหม่ได้เลย');
+        }
+
+        // ---------------------------------------------------------
         // พิกัด / หน้าจอ
         // ---------------------------------------------------------
         function shareLocation() {
@@ -880,6 +1047,7 @@
         }
 
         function switchView(viewId) {
+            resetPasswordToggles();
             ['customer-view', 'admin-login-view', 'admin-dashboard-view'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
             });
@@ -1306,6 +1474,7 @@
             if (document.visibilityState === 'visible' && productsLoaded) refreshProducts();
         });
 
+        addPasswordToggles();
         initApp();
     </script>
 </body>
